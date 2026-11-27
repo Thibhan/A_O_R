@@ -1,0 +1,1 @@
+"""super class off agent"""
