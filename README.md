@@ -20,14 +20,14 @@ has been fully validated yet.
 
 | Feature | Status |
 |---|---|
-| Local LLM client (Ollama) | 🔄 In progress |
-| Base agent class (LangChain) | 🔄 In progress |
-| Concept and relation extraction | ⏳ Planned |
-| OWL export (Turtle, RDF/XML) | ⏳ Planned |
-| RAG on the ontology | ⏳ Planned |
-| MCP server | ⏳ Planned |
-| Human validation interface | ⏳ Planned |
-| Evaluation (precision/recall) | ⏳ Planned |
+| Local LLM client (Ollama) |  In progress |
+| Base agent class (LangChain) |  In progress |
+| Concept and relation extraction |  Planned |
+| OWL export (Turtle, RDF/XML) | Planned |
+| RAG on the ontology |  Planned |
+| MCP server |  Planned |
+| Human validation interface |  Planned |
+| Evaluation (precision/recall) |  Planned |
 
 ## Architecture
 
