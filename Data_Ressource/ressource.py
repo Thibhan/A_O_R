@@ -17,8 +17,31 @@ import shutil
 
 from docx.table import Table
 from docx.text.paragraph import Paragraph
+import os
+import sys
+
+# Tesseract looks for language packs in TESSDATA_PREFIX.
+# If it is already set (shell, .env, CI), keep that value.
+# Otherwise use the pack shipped with the active env (conda or venv):
+#   <env>/share/tessdata
+# That stays the same on every machine, so no personal path goes into git.
+if not os.environ.get("TESSDATA_PREFIX"):
+    _tessdata = os.path.join(sys.prefix, "share", "tessdata")
+    if os.path.isdir(_tessdata):
+        os.environ["TESSDATA_PREFIX"] = _tessdata
+
+if shutil.which("ffmpeg") is None:
+    for _bin in (
+        os.path.join(sys.prefix, "Library", "bin"),   # conda on Windows
+        os.path.join(sys.prefix, "bin"),               # conda / venv on Linux and macOS
+    ):
+        if os.path.isdir(_bin):
+            os.environ["PATH"] = _bin + os.pathsep + os.environ["PATH"]
+
 
 # Goal: transform diverse sources into an ontology.
+
+
 # There are two kinds of data:
 #   - structured data (CSV, Excel, JSON, XML, databases): mapped to the ontology
 #     with rules (tables -> classes, columns -> properties)
@@ -56,7 +79,7 @@ import filetype
 # Structured data
 import pandas as pd              # CSV and Excel
 from lxml import etree           # XML
-from sqlalchemy import MetaData, create_engine, select
+from sqlalchemy import MetaData, create_engine, select, make_url
 
 # Documents and images
 import pymupdf                   # PDF, and page images for OCR
@@ -74,7 +97,7 @@ import LLM.LLM_Pipeline.LLM as llm
 from faster_whisper import WhisperModel
 
 # Ontology
-from rdflib import Graph         # read_owl
+from rdflib import Graph, Literal  # read_owl
 
 # create format dictionnaire for varient off source
 
@@ -230,7 +253,7 @@ class StructuredReader:
         for child in root:
             if not isinstance(child.tag, str):
                 continue
-            d = self._xml_to_dict(child)
+            d = _xml_to_dict(child)
             record = d if isinstance(d, dict) else {"#text": d}
             record["_tag"] = etree.QName(child).localname
             records.append(record)
@@ -239,8 +262,7 @@ class StructuredReader:
     def read_xml(self, path: Path) -> list[dict]:
         return self.xml_to_records(self.load_xml(path))
 
-    def _xml_to_dict(self, element):
-        ...  # unchanged
+
 
     # ---------------- Database ----------------
     def load_database(self, url: str, row_limit: int | None = None):
@@ -512,24 +534,250 @@ class TextConverter:
 
 
 class DocumentExtractor:
-    """Ingestion step: prepare the data. It does not build OWL itself."""
+    """Ingestion step: prepare the data. It does not build OWL itself.
 
-    def __init__(self):
+    Every source becomes a list of items in ONE common format:
+        {
+          "source":      "data/clients.csv",   # path or URL (password masked)
+          "source_type": "csv",                # see detect_type
+          "kind":        "record" | "text_chunk" | "triple",
+          "index":       0,                    # position inside the source
+          "content":     dict (record, triple) or str (text chunk),
+          "metadata":    {...}                 # sheet, language, n_chunks...
+        }
+    """
+
+    STRUCTURED = {"csv", "excel", "json", "xml", "database"}
+    UNSTRUCTURED = {"pdf", "word", "image", "audio", "video", "web", "text"}
+
+    # Real type, read from the first bytes (the extension is not trusted)
+    MIME_TYPES = {
+        "application/pdf": "pdf",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "word",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "excel",
+        "application/vnd.ms-excel": "excel",
+        "application/x-sqlite3": "database",
+
+    }
+    OWL_EXTENSIONS = {".owl", ".rdf", ".ttl", ".n3", ".nt"}
+
+    def __init__(self, chunk_size: int = 4000, chunk_overlap: int = 400, **converter_options):
         self.reader = StructuredReader()
-        self.converter = TextConverter()
+        self.converter = TextConverter(**converter_options)
+        self.chunk_size = chunk_size
+        self.chunk_overlap = chunk_overlap
 
+    # ------------------------------------------------------------------
+    # Type detection
+    # ------------------------------------------------------------------
     def detect_type(self, source: str) -> str:
-        """filetype or python-magic; return 'csv', 'pdf', 'web', 'owl', etc."""
-        raise NotImplementedError
+        """filetype (first bytes) first, then content sniffing, then extension.
 
-    def read_owl(self, path: Path):
-        """rdflib or owlready2: load the ontology directly."""
-        raise NotImplementedError
+        Returns: 'web', 'database', 'pdf', 'word', 'excel', 'image', 'audio',
+                 'video', 'csv', 'json', 'xml', 'owl' or 'text'.
+        """
+        source = str(source).strip()
 
+        if re.match(r"^https?://", source, re.IGNORECASE):
+            return "web"
+        if re.match(r"^[a-z][a-z0-9+.\-]*://", source, re.IGNORECASE):
+            return "database"  # SQLAlchemy URL: postgresql://, mysql+pymysql://, sqlite:///
+
+        path = Path(source)
+        if not path.is_file():
+            raise FileNotFoundError(f"Source not found: {source}")
+
+        # 1. Binary formats: the signature decides, whatever the extension says
+        kind = filetype.guess(str(path))
+        if kind is not None:
+            if kind.mime in self.MIME_TYPES:
+                return self.MIME_TYPES[kind.mime]
+            major = kind.mime.split("/")[0]
+            if major in ("image", "audio", "video"):
+                return major
+            raise ValueError(f"Unsupported file type: {kind.mime} ({path.name})")
+
+        with path.open("rb") as f:
+            head = f.read(4096)
+
+        # 2. SQLite file
+        if head.startswith(b"SQLite format 3\x00"):
+            return "database"
+
+        # 3. Text formats: look at the content, then at the extension
+        return self._detect_text_type(path, head)
+
+    def _detect_text_type(self, path: Path, head: bytes) -> str:
+        try:
+            text = head.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            text = head.decode("latin-1")
+        stripped = text.lstrip()
+        lowered = stripped.lower()
+        ext = path.suffix.lower()
+
+        if stripped.startswith("<"):
+            if "<rdf:rdf" in lowered or "xmlns:owl" in lowered:
+                return "owl"
+            return "xml"
+        if stripped.startswith(("{", "[")):
+            return "json"  # also JSON Lines
+        if ext in self.OWL_EXTENSIONS or "@prefix" in lowered:
+            return "owl"  # Turtle, N3, N-Triples
+        if ext in (".csv", ".tsv"):
+            return "csv"
+        return "text"
+
+    # ------------------------------------------------------------------
+    # OWL
+    # ------------------------------------------------------------------
+    def read_owl(self, path: Path) -> Graph:
+        """rdflib: load the ontology directly (format guessed, then tried one by one)."""
+        path = Path(path)
+        try:
+            graph = Graph()
+            graph.parse(str(path))  # rdflib guesses the format from the extension
+            return graph
+        except Exception:
+            logger.info("rdflib could not guess the format of %s: trying others", path.name)
+
+        for fmt in ("xml", "turtle", "n3", "nt", "json-ld"):
+            graph = Graph()
+            try:
+                graph.parse(str(path), format=fmt)
+                return graph
+            except Exception:
+                continue
+        raise ValueError(f"Cannot parse OWL/RDF file: {path}")
+
+    def _owl_to_items(self, graph: Graph, label: str) -> list[dict]:
+        items = []
+        for i, (s, p, o) in enumerate(graph):
+            items.append(self._item(label, "owl", "triple", {
+                "subject": str(s),
+                "predicate": str(p),
+                "object": str(o),
+                "object_is_literal": isinstance(o, Literal),
+            }, i))
+        return items
+
+    # ------------------------------------------------------------------
+    # Main entry point
+    # ------------------------------------------------------------------
     def prepare(self, source: str) -> list[dict]:
         """Call the right method and return items in a common format."""
-        raise NotImplementedError
+        source = str(source).strip()
+        source_type = self.detect_type(source)
+        label = self._label(source, source_type)
+        logger.info("%s detected as '%s'", label, source_type)
+
+        # Structured data -> one item per record
+        if source_type in self.STRUCTURED:
+            records = self._read_structured(source, source_type)
+            return [self._item(label, source_type, "record", rec, i)
+                    for i, rec in enumerate(records)]
+
+        # OWL -> one item per triple
+        if source_type == "owl":
+            return self._owl_to_items(self.read_owl(Path(source)), label)
+
+        # Unstructured data -> text -> cleaned -> chunks
+        self.converter.last_language = None
+        text = self.converter.clean_text(self._to_text(source, source_type))
+        if len(text) < self.converter.min_chars:
+            logger.warning("%s: no usable text extracted", label)
+            return []
+
+        chunks = self.converter.split_text(text, self.chunk_size, self.chunk_overlap)
+        extra = {}
+        if self.converter.last_language:  # audio and video only
+            extra["language"] = self.converter.last_language
+        return [self._item(label, source_type, "text_chunk", chunk, i,
+                           n_chunks=len(chunks), **extra)
+                for i, chunk in enumerate(chunks)]
+
+    def prepare_many(self, sources: list[str]) -> list[dict]:
+        """prepare() on several sources; a failing source is logged, not fatal."""
+        items = []
+        for source in sources:
+            try:
+                items.extend(self.prepare(source))
+            except Exception as error:
+                logger.error("Failed on %s: %s", self._safe_label(source), error)
+        return items
+
+    # ------------------------------------------------------------------
+    # Internals
+    # ------------------------------------------------------------------
+    def _read_structured(self, source: str, source_type: str) -> list[dict]:
+        if source_type == "database":
+            return self.reader.read_database(self._database_url(source))
+        reader = {
+            "csv": self.reader.read_csv,
+            "excel": self.reader.read_excel,
+            "json": self.reader.read_json,
+            "xml": self.reader.read_xml,
+        }[source_type]
+        return reader(Path(source))
+
+    def _to_text(self, source: str, source_type: str) -> str:
+        if source_type == "web":
+            return self.converter.web_to_text(source)
+        path = Path(source)
+        if source_type == "text":
+            return self._read_text_file(path)
+        convert = {
+            "pdf": self.converter.pdf_to_text,
+            "word": self.converter.word_to_text,
+            "image": self.converter.image_to_text,
+            "audio": self.converter.audio_to_text,
+            "video": self.converter.video_to_text,
+        }[source_type]
+        return convert(path)
+
+    @staticmethod
+    def _read_text_file(path: Path) -> str:
+        for encoding in ("utf-8-sig", "latin-1"):
+            try:
+                return path.read_text(encoding=encoding)
+            except UnicodeDecodeError:
+                continue
+        raise ValueError(f"Cannot decode {path}")
+
+    @staticmethod
+    def _database_url(source: str) -> str:
+        """A SQLAlchemy URL stays as is; a SQLite file path becomes a URL."""
+        if "://" in source:
+            return source
+        return "sqlite:///" + Path(source).resolve().as_posix()
+
+    def _label(self, source: str, source_type: str) -> str:
+        """Name stored in each item (never keep a database password)."""
+        if source_type == "database" and "://" in source:
+            return make_url(source).render_as_string(hide_password=True)
+        return source
+
+    def _safe_label(self, source: str) -> str:
+        try:
+            return self._label(str(source), "database" if "://" in str(source) else "")
+        except Exception:
+            return "<source>"
+
+    @staticmethod
+    def _item(source: str, source_type: str, kind: str, content, index: int, **metadata) -> dict:
+        return {
+            "source": source,
+            "source_type": source_type,
+            "kind": kind,
+            "index": index,
+            "content": content,
+            "metadata": metadata,
+        }
 
     def save_jsonl(self, items: list[dict], path: Path) -> None:
         """Write one JSON object per line."""
-        raise NotImplementedError
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("w", encoding="utf-8") as f:
+            for item in items:
+                f.write(json.dumps(_jsonable(item), ensure_ascii=False) + "\n")

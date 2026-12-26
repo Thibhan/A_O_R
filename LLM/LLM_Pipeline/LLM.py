@@ -10,6 +10,7 @@ VISION_MODEL_NAME = "qwen2.5vl:3b"
 # Ollama loads it on demand, so do not use it while the text model is busy.
 
 
+
 def generate(prompt: str, as_json: bool = True, temperature: float = 0.1,
              images: list[bytes] | None = None) -> str:
     """
