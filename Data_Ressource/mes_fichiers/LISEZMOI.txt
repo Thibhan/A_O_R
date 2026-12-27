@@ -1,0 +1,21 @@
+Dépose tes fichiers ici, avec ces noms. Run sur test_re.py les utilise.
+Un fichier absent est remplacé par un exemple. Rien dans ce dossier n'est écrasé.
+
+clients.csv            tableau CSV
+data.json              JSON
+data.xml               XML
+data.xlsx              Excel
+test.db                base SQLite
+menteur.csv            du JSON, mais le fichier s'appelle .csv
+onto.ttl               ontologie OWL (Turtle)
+note.txt               texte court
+long.txt               texte long
+cv.docx                Word
+texte.png              image avec du texte
+image_menteuse.txt     une vraie image, renommée en .txt
+texte.pdf              PDF qui contient déjà du texte
+scan.pdf               PDF qui est une photo / un scan
+video.mp4              vidéo (optionnelle)
+
+Pour exiger un mot dans un de tes fichiers, remplis MOTS dans test_re.py.
+Exemple : MOTS = {"video.mp4": ["bonjour"]}

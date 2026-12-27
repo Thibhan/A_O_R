@@ -1,0 +1,9 @@
+id;prenom;nom;ville;achat;prix_eur;date_achat
+1;Camille;Martin;Nantes;Vélo électrique;1299.90;2025-03-14
+2;Yanis;Benali;Marseille;Casque de moto;249.00;2025-04-02
+3;Élodie;Dupuis;Strasbourg;Tente 3 places;189.50;2025-04-19
+4;Marc;Lefèvre;Bordeaux;Cafetière italienne;34.90;2025-05-07
+5;Sofia;Rossi;Lille;Appareil photo;870.00;2025-05-28
+6;Hugo;Garnier;Toulouse;Sac à dos 40L;119.00;2025-06-11
+7;Inès;Moreau;Rennes;Machine à coudre;329.99;2025-06-30
+8;Théo;Carpentier;Grenoble;Skis de randonnée;640.00;2025-07-15
