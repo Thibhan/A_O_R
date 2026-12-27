@@ -1,0 +1,40 @@
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix tr:   <http://example.org/transport#> .
+
+<http://example.org/transport> a owl:Ontology ;
+    rdfs:label "Ontologie des moyens de transport"@fr .
+
+tr:Vehicule a owl:Class ;
+    rdfs:label "Véhicule"@fr .
+
+tr:VehiculeTerrestre a owl:Class ;
+    rdfs:subClassOf tr:Vehicule ;
+    rdfs:label "Véhicule terrestre"@fr .
+
+tr:Train a owl:Class ;
+    rdfs:subClassOf tr:VehiculeTerrestre ;
+    rdfs:label "Train"@fr .
+
+tr:Bateau a owl:Class ;
+    rdfs:subClassOf tr:Vehicule ;
+    rdfs:label "Bateau"@fr .
+
+tr:Gare a owl:Class ;
+    rdfs:label "Gare"@fr .
+
+tr:desservi a owl:ObjectProperty ;
+    rdfs:domain tr:Train ;
+    rdfs:range tr:Gare .
+
+tr:vitesseMax a owl:DatatypeProperty ;
+    rdfs:domain tr:Vehicule ;
+    rdfs:range xsd:integer .
+
+tr:TGV_Atlantique a tr:Train ;
+    tr:vitesseMax 300 ;
+    tr:desservi tr:GareMontparnasse .
+
+tr:GareMontparnasse a tr:Gare ;
+    rdfs:label "Gare Montparnasse"@fr .

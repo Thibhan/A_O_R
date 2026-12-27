@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bibliotheque ville="Lyon">
+  <livre isbn="978-2-07-036002-4" genre="roman">
+    <titre>Le Petit Prince</titre>
+    <auteur>Antoine de Saint-Exupéry</auteur>
+    <annee>1943</annee>
+  </livre>
+  <livre isbn="978-2-253-00403-1" genre="policier">
+    <titre>Le Crime de l'Orient-Express</titre>
+    <auteur>Agatha Christie</auteur>
+    <annee>1934</annee>
+  </livre>
+  <livre isbn="978-2-8251-4200-5" genre="essai">
+    <titre>Les Mots et les Choses</titre>
+    <auteur>Michel Foucault</auteur>
+    <auteur>Collaborateur anonyme</auteur>
+    <annee>1966</annee>
+  </livre>
+</bibliotheque>

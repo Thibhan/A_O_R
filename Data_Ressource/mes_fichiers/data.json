@@ -1,0 +1,54 @@
+{
+  "carnet": "Recettes de famille",
+  "recettes": [
+    {
+      "nom": "Ratatouille",
+      "temps_min": 75,
+      "vegetarien": true,
+      "ingredients": [
+        "aubergine",
+        "courgette",
+        "poivron",
+        "tomate",
+        "thym"
+      ]
+    },
+    {
+      "nom": "Tarte tatin",
+      "temps_min": 60,
+      "vegetarien": true,
+      "ingredients": [
+        "pommes",
+        "beurre",
+        "sucre",
+        "pâte brisée"
+      ]
+    },
+    {
+      "nom": "Blanquette de veau",
+      "temps_min": 120,
+      "vegetarien": false,
+      "ingredients": [
+        "veau",
+        "carottes",
+        "champignons",
+        "crème"
+      ],
+      "auteur": {
+        "prenom": "Mamie",
+        "ville": "Dijon"
+      }
+    },
+    {
+      "nom": "Gaspacho",
+      "temps_min": 15,
+      "vegetarien": true,
+      "ingredients": [
+        "tomate",
+        "concombre",
+        "ail",
+        "huile d'olive"
+      ]
+    }
+  ]
+}
