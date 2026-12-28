@@ -1,0 +1,261 @@
+BILAN DES TESTS - 26/12/2026 13:13
+Résultat : 17/18 tests OK
+
+RÉSUMÉ
+------------------------------------------------------------
+OK   CSV                            type=csv      items=8
+OK   JSON                           type=json     items=4
+OK   XML                            type=xml      items=3
+OK   Excel                          type=excel    items=9
+OK   Base SQLite                    type=database items=8
+OK   CSV menteur (JSON)             type=json     items=3
+OK   OWL (turtle)                   type=owl      items=26
+OK   Texte court                    type=text     items=1
+OK   Texte long (chunks)            type=text     items=3
+OK   Word                           type=word     items=1
+OK   Image (OCR)                    type=image    items=1
+OK   Image menteuse                 type=image    items=1
+OK   PDF texte                      type=pdf      items=1
+OK   PDF scanné (OCR)               type=pdf      items=1
+FAIL Vidéo (Whisper)                type=video    items=0
+OK   Fichier inexistant             type=-        items=0
+OK   prepare_many                   type=-        items=0
+OK   save_jsonl                     type=-        items=0
+
+
+DÉTAILS
+============================================================
+
+### CSV  [OK]
+fichier : ..\Data_Ressource\mes_fichiers\clients.csv
+type détecté : csv   items : 8
+contenu extrait :
+(8 élément(s) de type 'record')
+{"id": 1, "prenom": "Camille", "nom": "Martin", "ville": "Nantes", "achat": "Vélo électrique", "prix_eur": 1299.9, "date_achat": "2025-03-14"}
+{"id": 2, "prenom": "Yanis", "nom": "Benali", "ville": "Marseille", "achat": "Casque de moto", "prix_eur": 249.0, "date_achat": "2025-04-02"}
+{"id": 3, "prenom": "Élodie", "nom": "Dupuis", "ville": "Strasbourg", "achat": "Tente 3 places", "prix_eur": 189.5, "date_achat": "2025-04-19"}
+{"id": 4, "prenom": "Marc", "nom": "Lefèvre", "ville": "Bordeaux", "achat": "Cafetière italienne", "prix_eur": 34.9, "date_achat": "2025-05-07"}
+{"id": 5, "prenom": "Sofia", "nom": "Rossi", "ville": "Lille", "achat": "Appareil photo", "prix_eur": 870.0, "date_achat": "2025-05-28"}
+[... + 3 autres ...]
+
+### JSON  [OK]
+fichier : ..\Data_Ressource\mes_fichiers\data.json
+type détecté : json   items : 4
+contenu extrait :
+(4 élément(s) de type 'record')
+{"nom": "Ratatouille", "temps_min": 75, "vegetarien": true, "ingredients": ["aubergine", "courgette", "poivron", "tomate", "thym"]}
+{"nom": "Tarte tatin", "temps_min": 60, "vegetarien": true, "ingredients": ["pommes", "beurre", "sucre", "pâte brisée"]}
+{"nom": "Blanquette de veau", "temps_min": 120, "vegetarien": false, "ingredients": ["veau", "carottes", "champignons", "crème"], "auteur": {"prenom": "Mamie", "ville": "Dijon"}}
+{"nom": "Gaspacho", "temps_min": 15, "vegetarien": true, "ingredients": ["tomate", "concombre", "ail", "huile d'olive"]}
+
+### XML  [OK]
+fichier : ..\Data_Ressource\mes_fichiers\data.xml
+type détecté : xml   items : 3
+contenu extrait :
+(3 élément(s) de type 'record')
+{"@isbn": "978-2-07-036002-4", "@genre": "roman", "titre": "Le Petit Prince", "auteur": "Antoine de Saint-Exupéry", "annee": "1943", "_tag": "livre"}
+{"@isbn": "978-2-253-00403-1", "@genre": "policier", "titre": "Le Crime de l'Orient-Express", "auteur": "Agatha Christie", "annee": "1934", "_tag": "livre"}
+{"@isbn": "978-2-8251-4200-5", "@genre": "essai", "titre": "Les Mots et les Choses", "auteur": ["Michel Foucault", "Collaborateur anonyme"], "annee": "1966", "_tag": "livre"}
+
+### Excel  [OK]
+fichier : ..\Data_Ressource\mes_fichiers\data.xlsx
+type détecté : excel   items : 9
+contenu extrait :
+(9 élément(s) de type 'record')
+{"planete": "Mercure", "diametre_km": 4879, "lunes": 0, "_sheet": "Planètes"}
+{"planete": "Vénus", "diametre_km": 12104, "lunes": 0, "_sheet": "Planètes"}
+{"planete": "Terre", "diametre_km": 12742, "lunes": 1, "_sheet": "Planètes"}
+{"planete": "Mars", "diametre_km": 6779, "lunes": 2, "_sheet": "Planètes"}
+{"planete": "Jupiter", "diametre_km": 139820, "lunes": 95, "_sheet": "Planètes"}
+[... + 4 autres ...]
+
+### Base SQLite  [OK]
+fichier : ..\Data_Ressource\mes_fichiers\test.db
+type détecté : database   items : 8
+contenu extrait :
+(8 élément(s) de type 'record')
+{"_kind": "table", "name": "zoo", "columns": [{"name": "id", "type": "INTEGER", "nullable": true}, {"name": "nom", "type": "TEXT", "nullable": false}, {"name": "ville", "type": "TEXT", "nullable": true}], "primary_key": ["id"], "foreign_keys": []}
+{"_kind": "row", "table": "zoo", "data": {"id": 1, "nom": "Zoo de Beauval", "ville": "Saint-Aignan"}}
+{"_kind": "row", "table": "zoo", "data": {"id": 2, "nom": "Parc des Félins", "ville": "Lumigny"}}
+{"_kind": "table", "name": "animal", "columns": [{"name": "id", "type": "INTEGER", "nullable": true}, {"name": "nom", "type": "TEXT", "nullable": false}, {"name": "espece", "type": "TEXT", "nullable": true}, {"name": "poids_kg", "type": "REAL", "nullable": true}, {"name": "zoo_id", "type": "INTEGER", "nullable": true}], "primary_key": ["id"], "foreign_keys": [{"column": "zoo_id", "ref_table": "zoo", "ref_column": "id"}]}
+{"_kind": "row", "table": "animal", "data": {"id": 1, "nom": "Simba", "espece": "Lion", "poids_kg": 190.5, "zoo_id": 2}}
+[... + 3 autres ...]
+
+### CSV menteur (JSON)  [OK]
+fichier : ..\Data_Ressource\mes_fichiers\menteur.csv
+type détecté : json   items : 3
+contenu extrait :
+(3 élément(s) de type 'record')
+{"ville": "Lisbonne", "temperature_c": 22, "ciel": "dégagé"}
+{"ville": "Oslo", "temperature_c": 4, "ciel": "nuageux"}
+{"ville": "Le Caire", "temperature_c": 31, "ciel": "ensoleillé"}
+
+### OWL (turtle)  [OK]
+fichier : ..\Data_Ressource\mes_fichiers\onto.ttl
+type détecté : owl   items : 26
+contenu extrait :
+(26 élément(s) de type 'triple')
+{"subject": "http://example.org/transport#Train", "predicate": "http://www.w3.org/2000/01/rdf-schema#label", "object": "Train", "object_is_literal": true}
+{"subject": "http://example.org/transport#vitesseMax", "predicate": "http://www.w3.org/2000/01/rdf-schema#domain", "object": "http://example.org/transport#Vehicule", "object_is_literal": false}
+{"subject": "http://example.org/transport#Gare", "predicate": "http://www.w3.org/2000/01/rdf-schema#label", "object": "Gare", "object_is_literal": true}
+{"subject": "http://example.org/transport#VehiculeTerrestre", "predicate": "http://www.w3.org/2000/01/rdf-schema#subClassOf", "object": "http://example.org/transport#Vehicule", "object_is_literal": false}
+{"subject": "http://example.org/transport#GareMontparnasse", "predicate": "http://www.w3.org/2000/01/rdf-schema#label", "object": "Gare Montparnasse", "object_is_literal": true}
+[... + 21 autres ...]
+
+### Texte court  [OK]
+fichier : ..\Data_Ressource\mes_fichiers\note.txt
+type détecté : text   items : 1
+contenu extrait :
+(257 caractères, 1 morceau(x))
+Les abeilles butinent des fleurs sur un rayon de deux à trois kilomètres autour de la ruche. Une colonie compte environ cinquante mille individus en été, dont une seule reine. Le miel de lavande est récolté en juillet, celui de châtaignier un peu plus tard.
+
+### Texte long (chunks)  [OK]
+fichier : ..\Data_Ressource\mes_fichiers\long.txt
+type détecté : text   items : 3
+contenu extrait :
+(11373 caractères, 3 morceau(x))
+[morceau 1/3]
+wonderful serenity has taken possession of my entire soul, like these sweet mornings of spring which I enjoy with my whole heart. I am alone, and feel the charm of existence in this spot, which was created for the bliss of souls like mine. I am so happy, my dear friend, so absorbed in the exquisite sense of mere tranquil existence, that I neglect my talents. I should be incapable of drawing a single stroke at the present moment; and yet I feel that I never was a greater artist than now.
+
+When, while the lovely valley teems with vapour around me, and the meridian sun strikes the upper surface of the impenetrable foliage of my trees, and but a few stray gleams steal into the inner sanctuary, I throw myself down among the tall grass by the trickling stream; and, as I lie close to the earth, a thousand unknown plants are noticed by me: when I hear the buzz of the little world among the stalks, and grow familiar with the countless indescribable forms of the insects and flies, then I feel the presence of the Almighty, who formed us in his own image, and the breath of that universal love which bears and sustains us, as it floats around us in an eternity of bliss; and then, my friend, when darkness overspreads my eyes, and heaven and earth seem to dwell in my soul and absorb its power, like the form of a beloved mistress, then I often think with longing, Oh, would I could describe these conceptions, could impress upon paper all that is living so full and warm within me, that it might be the mirror of my soul, as my soul is the mirror of the infinite God!
+
+O my friend -- but it is too much for my strength -- I sink under the weight of the splendour of these visions! A wonderful serenity has taken possession of my entire soul, like these sweet mornings of spring which I enjoy with my whole heart. I am alone, and feel the charm of existence in this spot, which was created for the bliss of souls like mine. I am so happy, my dear friend, so absorbed in the exquisite sense of mere tranquil existence, that I neglect my talents. I should be incapable of drawing a single stroke at the present moment; and yet I feel that I never was a greater artist than now.
+
+When, while the lovely valley teems with vapour around me, and the meridian sun strikes the upper surface of the impenetrable foliage of my trees, and but a few stray gleams steal into the inner sanctuary, I throw myself down among the tall grass by the trickling stream; and, as I lie close to the earth, a thousand unknown plants are noticed by me: when I hear the buzz of the little world among the stalks, and grow familiar with the countless indescribable forms of the insects and flies, then I feel the presence of the Almighty, who formed us in his own image, and the breath of that universal love which bears and sustains us, as it floats around us in an eternity of bliss; and then, my friend, when darkness overspreads my eyes, and heaven and earth seem to dwell in my soul and absorb its power, like the form of a beloved mistress, then I often think with longing, Oh, would I could describe these conceptions, could impress upon paper all that is living so full and warm within me, that it might be the mirror of my soul, as my soul is the mirror of the infinite God!
+
+O my friend -- but it is too much for my strength -- I sink under the weight of the splendour of these visions! A wonderful serenity has taken possession of my entire soul, like these sweet mornings of spring which I enjoy with my whole heart. I am alone, and feel the charm of existence in this spot, which was created for the bliss of souls like mine. I am so happy, my dear friend, so absorbed in the exquisite sense of mere tranquil existence, that I neglect my talents. I should be incapable of drawing a single stroke at the present moment; and yet I feel that I never was a greater artist than now.
+[morceau 2/3]
+which I enjoy with my whole heart. I am alone, and feel the charm of existence in this spot, which was created for the bliss of souls like mine. I am so happy, my dear friend, so absorbed in the exquisite sense of mere tranquil existence, that I neglect my talents. I should be incapable of drawing a single stroke at the present moment; and yet I feel that I never was a greater artist than now.
+
+When, while the lovely valley teems with vapour around me, and the meridian sun strikes the upper surface of the impenetrable foliage of my trees, and but a few stray gleams steal into the inner sanctuary, I throw myself down among the tall grass by the trickling stream; and, as I lie close to the earth, a thousand unknown plants are noticed by me: when I hear the buzz of the little world among the stalks, and grow familiar with the countless indescribable forms of the insects and flies, then I feel the presence of the Almighty, who formed us in his own image, and the breath of that universal love which bears and sustains us, as it floats around us in an eternity of bliss; and then, my friend, when darkness overspreads my eye
+[... tronqué: 7506 caractères non montrés ...]
+
+### Word  [OK]
+fichier : ..\Data_Ressource\mes_fichiers\cv.docx
+type détecté : word   items : 1
+contenu extrait :
+(478 caractères, 1 morceau(x))
+Léa Fontaine
+Ingénieure en énergies renouvelables · Montpellier · lea.fontaine@example.org
+Profil
+Spécialiste de l'énergie solaire avec huit ans d'expérience dans le dimensionnement de centrales photovoltaïques et le suivi de chantier.
+Expériences
+Période | Employeur | Poste
+2021-2025 | SolarWest | Cheffe de projet
+2018-2021 | EcoWatt | Ingénieure d'études
+2016-2018 | Université de Perpignan | Doctorante
+Compétences
+Simulation PVsyst
+Gestion de projet
+Anglais courant
+Python
+
+### Image (OCR)  [OK]
+fichier : ..\Data_Ressource\mes_fichiers\texte.png
+type détecté : image   items : 1
+contenu extrait :
+(754 caractères, 1 morceau(x))
+NOEL
+
+Lundi 25 décembre au midi
+
+A
+*
+
+2/2 Huitres et couteaux farcis, parfums en harmonie
+. où
+
+«Foie gras de canard mi-cuit, confit d’agrumes à la vanille
+
+*
+
++ 4
+
+PLATS
+
+Suprême de chapon confit à basse température,
+
+feuille à feuille de pommes de terre aux cèpes,
+
+sauce poulette au champagne
+ou ;
+x Coquilles saint Jacques juste saisies,
+
+risotto de langoustines à la on coulis de crustacés Ÿ 1
+
+DESSERT
+Bache de Noël chocolat/noisette et caramel
+&————
+
+Tavif"Menu à Emparter*
+Entrée, Plat ex Dessert: 35€
+DATE LIMITE DE COMMANDE : Le 19/12 à 12h
+pour retrait le 24/12 de 12h à 15h30 au restaurant
+Commande par mail ou téléphone
+commande @vilanoe fr ou 02.40.82 34.56
+Notre site : ww illanoe.fr
+La Villa Noër MR #7
+Plage déa Noëveillard=
+44210 PORNIC
+
+### Image menteuse  [OK]
+fichier : ..\Data_Ressource\mes_fichiers\image_menteuse.txt
+type détecté : image   items : 1
+contenu extrait :
+(148 caractères, 1 morceau(x))
+Menu du jour - Chez Marcel
+
+Entrée : soupe de potiron
+
+Plat : filet de saumon, riz sauvage
+Dessert : crème brûlée
+
+Prix : 18 euros, boisson comprise
+
+### PDF texte  [OK]
+fichier : ..\Data_Ressource\mes_fichiers\texte.pdf
+type détecté : pdf   items : 1
+contenu extrait :
+(571 caractères, 1 morceau(x))
+Fiche technique : machine à café Barista 200
+Pression de la pompe : 15 bars. Réservoir d'eau : 1,8 litre, amovible. Puissance :
+1450 watts. Chauffe en 40 secondes. Buse vapeur orientable pour le lait. Arrêt
+automatique après 20 minutes. Dimensions : 30 x 28 x 33 centimètres. Poids : 5,4
+kilogrammes.
+
+Entretien et garantie
+Détartrer la machine tous les trois mois avec une solution adaptée. Rincer le
+porte-filtre après chaque utilisation. La garantie couvre deux ans les défauts de
+fabrication, hors usure normale du joint et du réservoir. Conserver la facture d'achat.
+
+### PDF scanné (OCR)  [OK]
+fichier : ..\Data_Ressource\mes_fichiers\scan.pdf
+type détecté : pdf   items : 1
+contenu extrait :
+(140 caractères, 1 morceau(x))
+Facture 2025-0187
+
+Client : Atelier du Port, Saint-Malo
+Réparation de voilier : 3 heures
+Peinture coque : 42 euros
+
+Total a payer : 84 euros
+
+### Vidéo (Whisper)  [FAIL]
+fichier : ..\Data_Ressource\mes_fichiers\video.mp4
+type détecté : video   items : 0
+note : piste audio: oui
+note : Seule la PAROLE est transcrite (musique, bruits et images sont ignorés).
+PROBLÈME : aucun item (aucun texte extrait)
+PROBLÈME : langue non détectée
+contenu extrait :
+(rien d'extrait)
+
+### Fichier inexistant  [OK]
+note : FileNotFoundError levée
+
+### prepare_many  [OK]
+note : 12 items
+
+### save_jsonl  [OK]
+note : 12 lignes relues

@@ -1,0 +1,125 @@
+BILAN LLM LOCAUX - 26/12/2026 13:56
+Modèle texte : qwen2.5:3b   Modèle vision : qwen2.5vl:3b
+Résultat : 8/8 OK, 0 en échec, 0 sautés
+
+======================================================================
+1. Serveur Ollama  [OK]  0.0s
+détail : 3 modèle(s) installé(s): qwen2.5vl:3b, qwen2.5:3b, gemma3:4b
+
+======================================================================
+2a. Modèle texte installé  [OK]  0.0s
+détail : qwen2.5:3b installé
+
+======================================================================
+2b. Modèle vision installé  [OK]  0.0s
+détail : qwen2.5vl:3b installé
+
+======================================================================
+3. Texte libre  [OK]  51.2s
+détail : réponse libre (affichée en entier)
+
+--- question ---
+Quelle est la ville la plus touristique ?
+
+--- réponse complète ---
+La question de la "ville la plus touristique" peut varier en fonction des critères utilisés (nombre de visiteurs annuels, sites touristiques, etc.) et de la période de temps considérée. De plus, ce concept peut être sujet à débat, car certaines villes peuvent attirer davantage de touristes pour des raisons culturelles, historiques, naturelles ou culturelles plutôt que simplement pour le tourisme.
+
+Cependant, en termes de nombres de touristes annuels, Paris, en France, a généralement été classée comme la ville la plus touristique au monde. Selon différents organismes, Paris accueille en moyenne entre 17 et 20 millions de touristes par an. C'est une ville qui a un grand nombre de sites d'intérêt et de monuments historiques célèbres à voir, comme la Tour Eiffel, le Musée d'Orsay, la Tour Saint-Jac, la Champs-Élysées, etc.
+
+Il est important de noter que ce statut change au fil du temps. De plus, d'autres villes comme New York, Rome, Londres, Venise et Tokyo, en raison de leurs diverses attractions, peuvent aussi attirer de nombreux visiteurs.
+
+======================================================================
+4. Mode JSON  [OK]  2.6s
+détail : JSON valide: {"capitale": "Paris"}
+
+--- question ---
+Réponds uniquement par un objet JSON avec une clé "capitale" qui contient la capitale de la France.
+
+--- réponse complète ---
+{"capitale": "Paris"}
+
+======================================================================
+5. Extraction concepts/relations  [OK]  17.4s
+détail : 5 concepts, 3 relations
+
+--- question ---
+Extrais les concepts et les relations du texte. Réponds uniquement en JSON, exactement dans ce format : {"concepts": ["..."], "relations": [{"source": "...", "relation": "...", "cible": "..."}]}
+
+Texte : Alice travaille chez Acme à Paris. Acme est une entreprise de logiciels dirigée par Bob.
+
+--- réponse complète ---
+{"concepts": ["Alice", "Acme", "entreprise de logiciels", "Bob", "Paris"], "relations": [{"source": "Acme", "relation": "dirigée par", "cible": "Bob"}, {"source": "Alice", "relation": "travaille chez", "cible": "Acme"}, {"source": "Acme", "relation": "a son siège à", "cible": "Paris"}]}
+
+======================================================================
+6. Vision (lecture d'image)  [OK]  164.6s
+détail : mots retrouvés: ['facture', 'atelier', '84']
+
+--- question ---
+Transcribe all the text in this image exactly as written. Do not translate, summarize or add anything.
+
+--- réponse complète ---
+Facture 2025-0187
+
+Atelier du Port, Saint-Malo
+
+Total a payer : 84 euros
+
+======================================================================
+7. Fallback OCR de ressource.py  [OK]  15.4s
+détail : fallback appelé, texte du LLM utilisé: 'Facture 2025-0187\n\nAtelier du Port, Saint-Malo\n\nTo'
+
+--- question ---
+(image: facture)
+
+--- réponse complète ---
+Facture 2025-0187
+
+Atelier du Port, Saint-Malo
+
+Total a payer : 84 euros
+
+======================================================================
+RAW: extraction
+
+Extrais les concepts et les relations : Alice travaille chez Acme à Paris. Acme est une entreprise de logiciels dirigée par Bob.
+
+Voici les concepts et relations extraits du texte :
+
+Concepts :
+1. Alice - Une personne qui travaille dans une entreprise.
+2. Acme - Une entreprise.
+3. Paris - Une ville où Acme a son siège.
+4. Bob - Un dirigeant d'une entreprise.
+5. Entreprise de logiciels - Un type d'entreprise.
+
+Relations :
+1. Alice travaille chez Acme - Alice est une employée d'Acme.
+2. Acme est dirigée par Bob - Bob est le dirigeant d'Acme.
+3. Acme est basée à Paris - Acme a son siège à Paris.
+
+======================================================================
+RAW: open question
+
+Que peux-tu dire de ce texte ? Alice travaille chez Acme à Paris. Acme est une entreprise de logiciels dirigée par Bob.
+
+Ce texte fournit des informations sur une personne et une entreprise :
+
+Alice est associée à l'entreprise Acme, qui est basée à Paris. 
+
+Acme est une entreprise de logiciels et est dirigée par Bob.
+
+Le texte ne fournit pas de détails supplémentaires sur Alice ou sur Acme, mais il présente des informations fondamentales sur la structure organisationnelle et les responsabilités de l'entreprise.
+
+======================================================================
+RAW: image
+
+What is in this image?
+
+The image is a simple invoice or bill. Here is the content in the image:
+
+- **Invoice Number:** 2025-0187
+- **Business Name:** Atelier du Port, Saint-Malo
+- **Total Amount to Pay:** 84 euros
+
+This invoice is from a business located in Saint-Malo, France, and the total amount to be paid is 84 euros.
+
