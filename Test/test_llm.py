@@ -1,22 +1,25 @@
-"""Test the local LLMs (Ollama) through your LLM.py module.
+"""Test the LLM (Groq or Ollama) through your LLM.py module.
+
+The provider is chosen by LLM_PROVIDER in .env ("groq" or "ollama").
 
 Usage: in PyCharm, Run this file (working directory: Data_Ressource).
-Before: Ollama must be installed (the script starts and stops the server itself)
+With Ollama: it must be installed (the script starts and stops the server itself)
 and the models must be downloaded once:
     ollama pull qwen2.5:3b
     ollama pull qwen2.5vl:3b
+With Groq: GROQ_API_KEY must be set in .env.
 
 The test checks, in order:
-  1. the Ollama server answers
-  2. both models (text and vision) are installed
+  1. the provider answers
+  2. both models (text and vision) are available
   3. generate() in free text
   4. generate() in JSON mode
   5. concept and relation extraction (what the ontology step will do)
   6. generate() with an image (vision model)
   7. the OCR fallback in ressource.py really calls the LLM
-  8. raw answers WITHOUT any help (shown only, not scored)
+  8. raw answers WITHOUT any help (Ollama only, shown, not scored)
 
-Output: an on-screen summary + bilan_llm.txt with the full questions and answers.
+Output: an on-screen summary + bilan_llm_<provider>.txt.
 """
 import atexit
 import importlib
@@ -41,8 +44,6 @@ from PIL import Image, ImageDraw, ImageFont
 
 LLM_MODULE = "LLM.LLM_Pipeline.LLM"       # your module with generate()
 RESSOURCE_MODULE = "ressource"            # for the OCR fallback test
-BILAN_PATH = Path("../Data_Ressource/bilan_llm.txt")
-UNLOAD_BETWEEN_MODELS = True              # frees RAM between text and vision (useful with 8 GB)
 
 # Find ressource.py anywhere in the project and make it importable
 ROOT = Path(__file__).resolve().parent.parent
@@ -54,8 +55,12 @@ else:
     sys.path[:0] = [str(found.parent), str(ROOT)]
 
 llm = importlib.import_module(LLM_MODULE)
-TEXT_MODEL = llm.MODEL_NAME
-VISION_MODEL = llm.VISION_MODEL_NAME
+PROVIDER = llm.LLM_PROVIDER
+IS_GROQ = PROVIDER == "groq"
+TEXT_MODEL = llm.MODEL_FROM_GROQ if IS_GROQ else llm.MODEL_NAME
+VISION_MODEL = llm.MODEL_FROM_GROQ if IS_GROQ else llm.VISION_MODEL_NAME
+BILAN_PATH = HERE / f"bilan_llm_{PROVIDER}.txt"   # one report per provider
+UNLOAD_BETWEEN_MODELS = not IS_GROQ               # nothing to unload with Groq
 _original_generate = llm.generate
 
 
@@ -74,7 +79,9 @@ report = []   # one entry per test
 
 
 def installed_models() -> list[str]:
-    """Names of the installed models (works with old and new client versions)."""
+    """Names of the available models (Groq API or local Ollama)."""
+    if IS_GROQ:
+        return llm.GroqClient().get_available_models()
     names = []
     for model in ollama.list()["models"]:
         name = getattr(model, "model", None) or getattr(model, "name", None)
@@ -151,23 +158,26 @@ names = []
 def test_server():
     global names
     names = installed_models()
-    return True, f"{len(names)} modèle(s) installé(s): {', '.join(names) or 'aucun'}", "", ""
+    return True, f"{len(names)} modèle(s) disponible(s): {', '.join(names) or 'aucun'}", "", ""
+
+
+def check_model(model: str):
+    ok = is_installed(model, names)
+    hint = "" if IS_GROQ else f" -> ollama pull {model}"
+    return ok, (f"{model} disponible" if ok else f"{model} manquant{hint}"), "", ""
 
 
 def test_text_model():
-    ok = is_installed(TEXT_MODEL, names)
-    return ok, (f"{TEXT_MODEL} installé" if ok else f"{TEXT_MODEL} manquant -> ollama pull {TEXT_MODEL}"), "", ""
+    return check_model(TEXT_MODEL)
 
 
 def test_vision_model():
-    ok = is_installed(VISION_MODEL, names)
-    return ok, (f"{VISION_MODEL} installé" if ok else f"{VISION_MODEL} manquant -> ollama pull {VISION_MODEL}"), "", ""
+    return check_model(VISION_MODEL)
 
 
 def test_free_text():
     prompt = "Quelle est la ville la plus touristique ?"
     answer = llm.generate(prompt, as_json=False, temperature=0.7)
-    print(f"\nQ: {prompt}\nA: {answer}\n")
     ok = bool(answer.strip())               # OK as soon as the model answers
     return ok, "réponse libre (affichée en entier)", prompt, answer
 
@@ -248,8 +258,6 @@ def test_ocr_fallback():
     return ok, f"fallback appelé, texte du LLM utilisé: {text[:50]!r}", "(image: facture)", text
 
 
-print("Le premier appel de chaque modèle le charge en mémoire : cela peut prendre 30 à 90 s.\n")
-
 def server_answers() -> bool:
     try:
         ollama.list()
@@ -293,14 +301,17 @@ def start_ollama(timeout=30):
     print("Ollama did not answer in time.")
 
 
-start_ollama()
+print(f"Fournisseur : {PROVIDER}")
+if not IS_GROQ:
+    print("Le premier appel de chaque modèle le charge en mémoire : 30 à 90 s possibles.\n")
+    start_ollama()
 
-server = step("1. Serveur Ollama", test_server)
+server = step(f"1. Accès au fournisseur ({PROVIDER})", test_server)
 server_ok = server["status"] == "OK"
-no_server = "serveur Ollama injoignable (lance l'application Ollama ou `ollama serve`)"
+no_server = f"fournisseur {PROVIDER} injoignable"
 
-text_ok = step("2a. Modèle texte installé", test_text_model, server_ok, no_server)["status"] == "OK"
-vision_ok = step("2b. Modèle vision installé", test_vision_model, server_ok, no_server)["status"] == "OK"
+text_ok = step("2a. Modèle texte disponible", test_text_model, server_ok, no_server)["status"] == "OK"
+vision_ok = step("2b. Modèle vision disponible", test_vision_model, server_ok, no_server)["status"] == "OK"
 
 why_text = f"modèle texte indisponible ({TEXT_MODEL})"
 why_vision = f"modèle vision indisponible ({VISION_MODEL})"
@@ -319,7 +330,7 @@ if UNLOAD_BETWEEN_MODELS and vision_ok:
     unload(VISION_MODEL)
 
 # ----------------------------------------------------------------------
-# Raw answers: direct Ollama call, no JSON mode, no format, no options
+# Raw answers (Ollama only): direct call, no JSON mode, no options
 # ----------------------------------------------------------------------
 RAW_TEXT = "Alice travaille chez Acme à Paris. Acme est une entreprise de logiciels dirigée par Bob."
 
@@ -335,14 +346,14 @@ def show_raw(title, model, prompt, images=None):
 
 
 raw_answers = []
-if text_ok:
-    show_raw("extraction", TEXT_MODEL, f"Extrais les concepts et les relations : {RAW_TEXT}")
-    show_raw("open question", TEXT_MODEL, f"Que peux-tu dire de ce texte ? {RAW_TEXT}")
-if UNLOAD_BETWEEN_MODELS and text_ok and vision_ok:
-    unload(TEXT_MODEL)
-if vision_ok:
-    show_raw("image", VISION_MODEL, "What is in this image?", [image_bytes(make_image())])
-    if UNLOAD_BETWEEN_MODELS:
+if not IS_GROQ:
+    if text_ok:
+        show_raw("extraction", TEXT_MODEL, f"Extrais les concepts et les relations : {RAW_TEXT}")
+        show_raw("open question", TEXT_MODEL, f"Que peux-tu dire de ce texte ? {RAW_TEXT}")
+    if text_ok and vision_ok:
+        unload(TEXT_MODEL)
+    if vision_ok:
+        show_raw("image", VISION_MODEL, "What is in this image?", [image_bytes(make_image())])
         unload(VISION_MODEL)
 
 # ----------------------------------------------------------------------
@@ -353,7 +364,7 @@ failed = [e for e in report if e["status"] in ("FAIL", "ERR")]
 skipped = [e for e in report if e["status"] == "SKIP"]
 
 with BILAN_PATH.open("w", encoding="utf-8") as f:
-    f.write(f"BILAN LLM LOCAUX - {datetime.now():%d/%m/%Y %H:%M}\n")
+    f.write(f"BILAN LLM ({PROVIDER}) - {datetime.now():%d/%m/%Y %H:%M}\n")
     f.write(f"Modèle texte : {TEXT_MODEL}   Modèle vision : {VISION_MODEL}\n")
     f.write(f"Résultat : {passed}/{len(report)} OK, {len(failed)} en échec, {len(skipped)} sautés\n\n")
     for e in report:

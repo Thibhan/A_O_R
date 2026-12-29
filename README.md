@@ -56,18 +56,14 @@ Python · Ollama · LangChain · owlready2 / rdflib · Streamlit · MCP
 
 ## LLM
 
-AOR uses a **local LLM** (`qwen2.5:3b`, served by Ollama) instead of a remote API
-or a model trained from scratch.
+## LLM
 
-- **Why local**: no data leaves the machine, and no API cost.
-- **Why not from scratch**: training a model is far too heavy for the available
-  RAM and CPU.
-- **Why a 3B model**: it fits in 8 GB of RAM (4-bit quantized, about 2 GB) and
-  can produce structured JSON output for extraction.
+AOR calls its LLM through a single function, `generate()`. The provider is set
+with `LLM_PROVIDER` in `.env`:
 
-The model is isolated in a single module, so it can be replaced by a larger
-model or a remote API by changing one setting.
-
+- `groq` (cloud): no local LLM in RAM. Prompts and images are sent to Groq,
+  so only synthetic data is used for now.
+- `ollama` (local, `qwen2.5:3b`): data sent to the model stays on the machine.
 ## Installation
 
 ```bash
